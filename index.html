@@ -171,12 +171,6 @@
       <div class="lb-sub" id="lbSub"></div>
     </div>
     <div class="lb-azioni">
-      <a class="btn" id="lbScarica" download aria-label="Scarica">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
-      </a>
-      <button class="btn" id="lbCondividi" aria-label="Condividi" style="display:none">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-      </button>
       <button class="btn" id="lbChiudi" aria-label="Chiudi">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -356,7 +350,6 @@
   // ===== Visualizzatore =====
   let corrente = 0, osservatore = null, timerAiuto = null, libro = null, pagineLibro = [], libAttesa = false;
   const lb = $('lb'), corpo = $('lbCorpo'), mini = $('lbMini');
-  if(navigator.share) $('lbCondividi').style.display='inline-flex';
   function pulisci(){
     if(osservatore){ osservatore.disconnect(); osservatore = null; }
     if(libro){ try { libro.destroy(); } catch(e){} libro = null; }
@@ -583,7 +576,6 @@
     }
     $('lbTit').textContent = v.titolo;
     $('lbSub').textContent = tot>1 ? tot+' pagine' : '';
-    $('lbScarica').href = v.url; $('lbScarica').setAttribute('download', v.nome);
     $('lbConta').textContent = elenco.length>1 ? (corrente+1)+' di '+elenco.length : '';
     $('lbPrev').style.visibility = $('lbNext').style.visibility = (elenco.length>1 || libro) ? 'visible' : 'hidden';
   }
@@ -601,10 +593,6 @@
   $('lbChiudi').onclick = () => chiudi();
   $('lbPrev').onclick = indietro;
   $('lbNext').onclick = avanti;
-  $('lbCondividi').onclick = () => {
-    const v = elenco[corrente];
-    navigator.share({title:v.titolo, text:'F.lli Petrillo & C. srl – '+v.titolo, url:new URL(v.url, location.href).href}).catch(()=>{});
-  };
   window.addEventListener('popstate', () => chiudi(true)); // tasto "indietro" del telefono chiude il visualizzatore
   document.addEventListener('keydown', e => {
     if(!lb.classList.contains('aperto')) return;
