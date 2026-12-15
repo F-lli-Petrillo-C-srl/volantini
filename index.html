@@ -109,6 +109,8 @@
   .lb-azioni{display:flex;gap:8px;flex-shrink:0}
   .lb-corpo{flex:1;position:relative;overflow:hidden}
   .lb-corpo iframe{width:100%;height:100%;border:0;background:#fff}
+  /* niente menu "copia indirizzo / salva immagine" tenendo premuto sulle grafiche */
+  img{-webkit-touch-callout:none;-webkit-user-drag:none}
   /* Libro da sfogliare */
   .lb-libro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
   .lb-libro .libro{filter:drop-shadow(0 8px 22px rgba(0,40,90,.22))}
@@ -591,6 +593,9 @@
   const indietro = () => { if(lenteAperta()) return; libro ? libro.flipPrev() : apri(corrente-1); };
   const avanti = () => { if(lenteAperta()) return; libro ? libro.flipNext() : apri(corrente+1); };
   $('lbChiudi').onclick = () => chiudi();
+  // tasto destro / pressione lunga: nessun menu da cui copiare l'indirizzo dei file
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('dragstart', e => { if(e.target.tagName === 'IMG') e.preventDefault(); });
   $('lbPrev').onclick = indietro;
   $('lbNext').onclick = avanti;
   window.addEventListener('popstate', () => chiudi(true)); // tasto "indietro" del telefono chiude il visualizzatore
