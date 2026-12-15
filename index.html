@@ -18,7 +18,7 @@
   window.datiVolantini = fetch('volantini.json', {cache:'no-cache'}).then(r => { if(!r.ok) throw 0; return r.json(); });
   window.datiVolantini.catch(() => {});
 </script>
-<script src="lib/page-flip.browser.js?v=2" defer id="libFlip"></script>
+<script src="lib/page-flip.browser.js?v=3" defer id="libFlip"></script>
 <style>
   /* ====== COLORI DEL MARCHIO: cambia solo queste righe ====== */
   :root{
@@ -115,6 +115,7 @@
   .lb-libro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
   .lb-libro .libro{filter:drop-shadow(0 8px 22px rgba(0,40,90,.22))}
   .lb-libro .pagina{background:#fff center/100% 100% no-repeat;overflow:hidden}
+  .lb-libro .pagina.retro{background:linear-gradient(90deg,#ededeb,#f8f8f6 40%,#f3f3f1)}   /* retro del foglio: carta senza stampa */
   .lb-libro .pagina img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .25s}
   .lb-libro .pagina img.ok{opacity:1}
   /* Pagina singola o immagine */
@@ -469,7 +470,7 @@
     let elementi = pagineLibro;
     if(libroSingola){
       elementi = [foglio(null), pagineLibro[0]];
-      for(let n = 1; n < tot; n++){ const c = foglio(n); pagineLibro[n].copie = [c]; elementi.push(c, pagineLibro[n]); }
+      for(let n = 1; n < tot; n++){ const r = foglio(null); r.classList.add('retro'); elementi.push(r, pagineLibro[n]); }   // retro del foglio: carta bianca
     }
     elementi.forEach(d => el.appendChild(d));
     let vista = el;
