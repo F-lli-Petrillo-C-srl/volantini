@@ -18,7 +18,7 @@
   window.datiVolantini = fetch('volantini.json', {cache:'no-cache'}).then(r => { if(!r.ok) throw 0; return r.json(); });
   window.datiVolantini.catch(() => {});
 </script>
-<script src="lib/page-flip.browser.js" defer id="libFlip"></script>
+<script src="lib/page-flip.browser.js?v=2" defer id="libFlip"></script>
 <style>
   /* ====== COLORI DEL MARCHIO: cambia solo queste righe ====== */
   :root{
@@ -427,7 +427,8 @@
     const carica = (k, alta) => {
       const d = pagineLibro[k]; if(!d) return null;
       const im = d.querySelector('img');
-      if(!im.getAttribute('src')){ if(alta) im.fetchPriority = 'high'; im.src = im.dataset.src; }
+      [d, ...(d.copie || [])].forEach(x => { const i2 = x.querySelector('img');
+        if(!i2.getAttribute('src')){ if(alta) i2.fetchPriority = 'high'; i2.src = i2.dataset.src; } });
       return im;
     };
     // prima la pagina visibile (e quella accanto), poi le successive
@@ -435,6 +436,13 @@
     const resto = () => { carica(n+2); carica(n+3); carica(n-1); };
     if(ora && !ora.complete){ ora.addEventListener('load', resto, {once:true}); setTimeout(resto, 600); } else resto();
   }
+  // Telefono (una pagina alla volta): il libro è in realtà aperto a due pagine, con la metà sinistra
+  // nascosta. Così il foglio che gira ha sul retro la pagina successiva, curva come carta vera
+  // e torna indietro dal lato sinistro come in un libro. Ogni pagina compare due volte:
+  // [bianca, 1, 2, 2, 3, 3, ...] → a destra si vede sempre la pagina n, sul retro del foglio la n+1.
+  let libroSingola = false;
+  const aLibro = n => libroSingola ? 2*n + 1 : n;           // pagina del volantino → pagina del libro
+  const daLibro = i => libroSingola ? Math.floor(i / 2) : i;  // pagina del libro → pagina del volantino
   function costruisciLibro(v, inizio){
     if(libro){ try { libro.destroy(); } catch(e){} libro = null; }
     corpo.querySelectorAll('.lb-libro').forEach(n => n.remove());
@@ -444,37 +452,52 @@
     const [pw, ph] = v.misure[0] || [990, 1400], r = pw / ph;
     const W = wrap.clientWidth - 24, H = wrap.clientHeight - 24;
     const affiancate = W >= 2 * H * r * 0.92;            // schermo largo: due pagine come un libro aperto
+    libroSingola = !affiancate;
     const lw = Math.floor(affiancate ? Math.min(W/2, H*r) : Math.min(W, H*r)), lh = Math.floor(lw / r);
     const el = document.createElement('div'); el.className = 'libro';
-    el.style.width = (affiancate ? 2*lw : lw)+'px'; el.style.height = lh+'px';
-    pagineLibro = v.pagine.map((src, n) => {
+    el.style.width = 2*lw+'px'; el.style.height = lh+'px';
+    const foglio = (n) => {
       const d = document.createElement('div'); d.className = 'pagina'; d.dataset.density = 'soft';
+      if(n === null) return d;                                       // pagina bianca nascosta a sinistra
       const anteprima = n===0 ? v.copertina : v.miniature[n];          // già in memoria: compare all'istante
       if(anteprima) d.style.backgroundImage = 'url("'+anteprima+'")';
-      const im = document.createElement('img'); im.dataset.src = src; im.alt = v.titolo+' – pagina '+(n+1); im.decoding = 'async';
+      const im = document.createElement('img'); im.dataset.src = v.pagine[n]; im.alt = v.titolo+' – pagina '+(n+1); im.decoding = 'async';
       im.onload = () => im.classList.add('ok');
-      d.appendChild(im); el.appendChild(d); return d;
-    });
-    wrap.appendChild(el);
+      d.appendChild(im); return d;
+    };
+    pagineLibro = v.pagine.map((src, n) => foglio(n));
+    let elementi = pagineLibro;
+    if(libroSingola){
+      elementi = [foglio(null), pagineLibro[0]];
+      for(let n = 1; n < tot; n++){ const c = foglio(n); pagineLibro[n].copie = [c]; elementi.push(c, pagineLibro[n]); }
+    }
+    elementi.forEach(d => el.appendChild(d));
+    let vista = el;
+    if(libroSingola){                                     // finestra grande una pagina: la metà sinistra resta fuori
+      vista = document.createElement('div'); vista.className = 'libro-finestra';
+      vista.style.cssText = 'width:'+lw+'px;height:'+lh+'px;overflow:hidden;position:relative';
+      el.style.marginLeft = -lw+'px';
+      vista.appendChild(el); wrap.appendChild(vista);
+    } else wrap.appendChild(el);
     libro = new St.PageFlip(el, {
-      width: lw, height: lh, size: 'fixed', usePortrait: true, showCover: false,
-      drawShadow: true, maxShadowOpacity: 0.45, flippingTime: 650,
-      mobileScrollSupport: false, disableFlipByClick: true, showPageCorners: true,
-      swipeDistance: 25, startPage: inizio
+      width: lw, height: lh, size: 'fixed', usePortrait: false, showCover: false,
+      drawShadow: true, maxShadowOpacity: 0.5, flippingTime: 800,
+      mobileScrollSupport: false, disableFlipByClick: true, showPageCorners: !libroSingola,
+      swipeDistance: 20, startPage: aLibro(inizio), singola: libroSingola
     });
-    libro.loadFromHTML(pagineLibro);
-    libro.on('flip', e => { segnaPagina(e.data, tot); caricaVicine(e.data); nascondiAiuto(); });
+    libro.loadFromHTML(elementi);
+    libro.on('flip', e => { const n = daLibro(e.data); segnaPagina(n, tot); caricaVicine(n); nascondiAiuto(); });
     caricaVicine(inizio); segnaPagina(inizio, tot);
     // doppio tocco: lente sulla pagina toccata · tocco singolo: metà destra avanti, metà sinistra indietro
     const giaInVolo = libro;
     doppioTocco(wrap, (x, y) => {
-      const b = el.getBoundingClientRect(), ora = libro.getCurrentPageIndex();
+      const b = vista.getBoundingClientRect(), ora = daLibro(libro.getCurrentPageIndex());
       let n = ora, left = b.left, w = b.width;
       if(affiancate){ w = b.width/2; if(x > b.left + w){ n = Math.min(ora+1, tot-1); left = b.left + w; } }
       apriLente(v, n, (x-left)/w, (y-b.top)/b.height);
     }, (x, y) => {
       if(libro !== giaInVolo || lenteAperta() || libro.getState() !== 'read') return;   // sta già girando da sola
-      const b = el.getBoundingClientRect();
+      const b = vista.getBoundingClientRect();
       if(y < b.top || y > b.bottom) return;
       x < b.left + b.width/2 ? libro.flipPrev('bottom') : libro.flipNext('bottom');
     });
@@ -501,15 +524,15 @@
     if(!libro) return;
     chiudiLente(); clearTimeout(attesaPagina);
     const da = libro.getCurrentPageIndex();
-    if(n === da) return;
+    if(n === daLibro(da)) return;
     if(libro.getState() !== 'read'){                      // sta ancora girando: appena finisce, si va
       if(prove < 8) attesaPagina = setTimeout(() => vaiAPagina(n, prove + 1), 120);
       return;
     }
-    libro.flip(n, 'bottom');
+    libro.flip(aLibro(n), 'bottom');
     setTimeout(() => {
       if(!libro || libro.getState() !== 'read' || libro.getCurrentPageIndex() !== da) return;
-      libro.turnToPage(n); segnaPagina(n, pagineLibro.length); caricaVicine(n);
+      libro.turnToPage(aLibro(n)); segnaPagina(n, pagineLibro.length); caricaVicine(n);
     }, 120);
   }
   function chiudiLente(){ corpo.querySelectorAll('.lente,.lente-chiudi').forEach(n => n.remove()); }
@@ -610,7 +633,7 @@
   window.addEventListener('resize', () => {
     if(!libro) return;
     clearTimeout(timerMisura);
-    timerMisura = setTimeout(() => { if(libro) costruisciLibro(elenco[corrente], libro.getCurrentPageIndex()); }, 250);
+    timerMisura = setTimeout(() => { if(libro) costruisciLibro(elenco[corrente], daLibro(libro.getCurrentPageIndex())); }, 250);
   });
   // scorrimento laterale con il dito su un'immagine singola: grafica precedente/successiva
   let x0=null, y0=null;
