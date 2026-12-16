@@ -115,7 +115,8 @@
   .lb-libro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
   .lb-libro .libro{filter:drop-shadow(0 8px 22px rgba(0,40,90,.22))}
   .lb-libro .pagina{background:#fff center/100% 100% no-repeat;overflow:hidden}
-  .lb-libro .pagina.retro{background:linear-gradient(90deg,#ededeb,#f8f8f6 40%,#f3f3f1)}   /* retro del foglio: carta senza stampa */
+  .lb-libro .pagina.retro{background:linear-gradient(90deg,#ededeb,#f8f8f6 40%,#f3f3f1)}   /* retro del foglio */
+  .lb-libro .pagina.retro .trasparenza{position:absolute;inset:0;background:center/100% 100% no-repeat;transform:scaleX(-1);opacity:.13;filter:blur(.6px) saturate(.6);pointer-events:none}
   .lb-libro .pagina img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .25s}
   .lb-libro .pagina img.ok{opacity:1}
   /* Pagina singola o immagine */
@@ -470,7 +471,13 @@
     let elementi = pagineLibro;
     if(libroSingola){
       elementi = [foglio(null), pagineLibro[0]];
-      for(let n = 1; n < tot; n++){ const r = foglio(null); r.classList.add('retro'); elementi.push(r, pagineLibro[n]); }   // retro del foglio: carta bianca
+      for(let n = 1; n < tot; n++){                       // retro del foglio: carta con la stampa che traspare al rovescio
+        const r = foglio(null); r.classList.add('retro');
+        const t = document.createElement('div'); t.className = 'trasparenza';
+        const src = (n === 1 ? v.copertina : v.miniature[n-1]) || v.pagine[n-1];
+        t.style.backgroundImage = 'url("'+src+'")';
+        r.appendChild(t); elementi.push(r, pagineLibro[n]);
+      }
     }
     elementi.forEach(d => el.appendChild(d));
     let vista = el;
