@@ -221,7 +221,7 @@
     let dal=null, al=null;
     if(parti.length>=3 && data(parti[0]) && data(parti[1])){ dal=data(parti[0]); al=data(parti[1]); parti.splice(0,2); }
     else if(parti.length>=2 && data(parti[0])){ al=data(parti[0]); parti.splice(0,1); }
-    const titolo = parti.join(' ').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim() || 'Promozione';
+    const titolo = parti.join(' ').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b(nr \d+) (\d{4})$/i,'$1/$2') || 'Promozione';
     const url = CARTELLA + encodeURIComponent(nome);
     const pdf = PDF.test(nome);
     return {
@@ -270,7 +270,7 @@
 
   const NOVITA_DA_TENERE = 2;
   const novita = v => /novit/i.test(v.titolo) ? 1 : 0;
-  const numero = v => { const m = v.titolo.match(/\bnr\.?\s*(\d+)/i); return m ? +m[1] : 0; };
+  const numero = v => { const m = v.titolo.match(/\bnr\.?\s*(\d+)(?:[\s\/.]+(\d{4}))?/i); return m ? (m[2] ? +m[2] : 2026)*1000 + +m[1] : 0; }; // anno + numero: la nr 1 del 2027 viene prima della nr 51 del 2026
 
   window.datiVolantini
     .then(dati => {
